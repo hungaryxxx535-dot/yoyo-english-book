@@ -1,0 +1,6 @@
+# Cloudflare Wrangler local cache
+.wrangler/
+
+# Node / build artifacts
+node_modules/
+dist/
