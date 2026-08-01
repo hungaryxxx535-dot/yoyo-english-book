@@ -102,17 +102,18 @@ body {
 .reader-header .title { font-weight:700; font-size:1rem; }
 .reader-header .page-num { font-size:0.8rem; color:#aaa; }
 
-.reader-body { flex:1; display:flex; align-items:center; justify-content:center; padding:20px; }
+.reader-body { flex:1; display:flex; overflow-y:auto; padding:16px 20px; }
 .page {
   display:none; flex-direction:column; align-items:center; text-align:center;
   animation:slideIn .35s ease;
   width:100%; max-width:360px;
+  margin:auto; /* 居中；内容超高时可滚动 */
 }
 .page.active { display:flex; }
 @keyframes slideIn { from{opacity:0;transform:translateX(30px)} to{opacity:1;transform:translateX(0)} }
 @keyframes bounceIn { 0%{transform:scale(0)} 50%{transform:scale(1.15)} 100%{transform:scale(1)} }
 
-.page .big-emoji { font-size:8rem; line-height:1.1; margin-bottom:12px; animation:bounceIn .5s; }
+.page .big-emoji { font-size:5.8rem; line-height:1.1; margin-bottom:8px; animation:bounceIn .5s; }
 .page .big-color {
   width:160px; height:160px; border-radius:50%; margin-bottom:12px;
   animation:bounceIn .5s; box-shadow:0 8px 30px rgba(0,0,0,0.1);
@@ -123,9 +124,38 @@ body {
   -webkit-background-clip:text; -webkit-text-fill-color:transparent;
 }
 .page .word-en { font-size:2.4rem; font-weight:800; margin:6px 0; }
-.page .word-cn { font-size:1.1rem; color:#aaa; margin-bottom:10px; }
-.page .sentence { font-size:1.6rem; font-weight:600; color:var(--text); line-height:1.4; }
+.page .word-cn { font-size:1.1rem; color:#999; margin-bottom:2px; }
+.page .sentence { font-size:1.8rem; font-weight:800; color:var(--text); line-height:1.35; margin:4px 0; }
 .page .hint { font-size:1rem; color:#bbb; margin-top:6px; }
+
+/* mini dialogue */
+.dialog { margin-top:10px; width:100%; display:flex; flex-direction:column; gap:6px; }
+.dialog-line {
+  background:var(--light); border-radius:16px; padding:7px 12px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.05);
+}
+.dialog-line .d-en { font-size:1.05rem; font-weight:700; color:var(--blue); }
+.dialog-line .d-cn { font-size:0.8rem; color:#999; margin-top:2px; }
+
+/* big speaker button */
+.speak-btn {
+  margin-top:14px; width:84px; height:84px; border-radius:50%; flex-shrink:0;
+  border:none; background:linear-gradient(135deg,var(--pink),var(--purple));
+  color:#fff; font-size:2.3rem; line-height:1; cursor:pointer;
+  box-shadow:0 6px 22px rgba(0,0,0,0.16);
+  transition:transform .15s, box-shadow .25s, background .3s;
+  -webkit-tap-highlight-color:transparent;
+}
+.speak-btn:active { transform:scale(.88); }
+.speak-btn.speaking {
+  background:linear-gradient(135deg,var(--green),#3FA34D);
+  animation:speakPulse .55s ease-in-out 3;
+}
+.speak-btn.flash {
+  background:var(--green); box-shadow:0 0 0 14px rgba(107,203,119,0.35);
+  transform:scale(1.08);
+}
+@keyframes speakPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.14)} }
 
 /* cover page */
 .page.cover .big-emoji { font-size:7rem; }
@@ -220,75 +250,214 @@ body {
 <script>
 // ────── DATA ──────
 const episodes = [
-  { id:1, emoji:'🎨', en:'Colors', cn:'颜色', color:'#FF6B8A',
+  { id:1, emoji:'🌈', en:'Colors in my world', cn:'我世界里的颜色', color:'#FF6B8A',
     pages:[
       {type:'cover'},
-      {type:'color', value:'#FF4444', en:'Red', cn:'红色', big:'R'},
-      {type:'color', value:'#4488FF', en:'Blue', cn:'蓝色', big:'B'},
-      {type:'color', value:'#FFCC00', en:'Yellow', cn:'黄色', big:'Y'},
-      {type:'color', value:'#44CC44', en:'Green', cn:'绿色', big:'G'},
+      {type:'emoji', value:'🍎', en:'I see a red apple!', cn:'我看到一个红苹果！'},
+      {type:'emoji', value:'🌊', en:'The sea is blue.', cn:'大海是蓝色的。'},
+      {type:'emoji', value:'🍌', en:'The banana is yellow.', cn:'香蕉是黄色的。',
+        dialog:[
+          {en:'What color is it?', cn:'它是什么颜色？'},
+          {en:'It is yellow!', cn:'它是黄色的！'}
+        ]},
+      {type:'emoji', value:'🌿', en:'I like green leaves.', cn:'我喜欢绿色的叶子。'},
+      {type:'emoji', value:'👟', en:'My shoes are purple!', cn:'我的鞋子是紫色的！'},
       {type:'finish'}
     ]
   },
-  { id:2, emoji:'🐱', en:'Animals', cn:'动物', color:'#5B9BD5',
+  { id:2, emoji:'🐱', en:'Animal friends', cn:'动物朋友们', color:'#5B9BD5',
     pages:[
       {type:'cover'},
-      {type:'emoji', value:'🐱', en:'Cat', cn:'猫咪', sentence:'Meow meow!'},
-      {type:'emoji', value:'🐶', en:'Dog', cn:'狗狗', sentence:'Woof woof!'},
-      {type:'emoji', value:'🐟', en:'Fish', cn:'小鱼', sentence:'Swim swim!'},
-      {type:'emoji', value:'🐦', en:'Bird', cn:'小鸟', sentence:'Tweet tweet!'},
+      {type:'emoji', value:'🐱', en:'I have a little cat.', cn:'我有一只小猫咪。'},
+      {type:'emoji', value:'🐶', en:'The dog can run fast!', cn:'小狗跑得真快！'},
+      {type:'emoji', value:'🐟', en:'The fish swims in the water.', cn:'小鱼在水里游。',
+        dialog:[
+          {en:'Where is the fish?', cn:'小鱼在哪里？'},
+          {en:'It is in the water!', cn:'它在水里！'}
+        ]},
+      {type:'emoji', value:'🐦', en:'The bird can fly high.', cn:'小鸟飞得高高的。'},
+      {type:'emoji', value:'🐘', en:'The elephant is very big!', cn:'大象好大呀！'},
       {type:'finish'}
     ]
   },
-  { id:3, emoji:'🔢', en:'Numbers', cn:'数字 1-5', color:'#FFC940',
+  { id:3, emoji:'🔢', en:"Let's count!", cn:'一起来数数 1-10', color:'#FFC940',
     pages:[
       {type:'cover'},
-      {type:'emoji', value:'1️⃣ 🍎', en:'One', cn:'一', sentence:'One apple'},
-      {type:'emoji', value:'2️⃣ 🍌🍌', en:'Two', cn:'二', sentence:'Two bananas'},
-      {type:'emoji', value:'3️⃣ 🍊🍊🍊', en:'Three', cn:'三', sentence:'Three oranges'},
-      {type:'emoji', value:'4️⃣ 🍇🍇🍇🍇', en:'Four', cn:'四', sentence:'Four grapes'},
-      {type:'emoji', value:'5️⃣ 🍓🍓🍓🍓🍓', en:'Five', cn:'五', sentence:'Five strawberries'},
+      {type:'emoji', value:'1️⃣ 🍎', en:'I see one red apple.', cn:'我看到一个红苹果。'},
+      {type:'emoji', value:'2️⃣ ✋✋', en:'I have two little hands.', cn:'我有两只小手。'},
+      {type:'emoji', value:'3️⃣ 🚗🚗🚗', en:'Three cars go fast!', cn:'三辆小汽车跑得快！'},
+      {type:'emoji', value:'4️⃣ 🍌🍌🍌🍌', en:'Four bananas for me!', cn:'四根香蕉给我！'},
+      {type:'emoji', value:'5️⃣ ⭐⭐⭐⭐⭐', en:'Five stars in the sky!', cn:'天上有五颗星星！',
+        dialog:[
+          {en:'How many stars?', cn:'有几颗星星？'},
+          {en:'Five stars!', cn:'五颗星星！'}
+        ]},
+      {type:'emoji', value:'🔟 🎉', en:'I can count to ten!', cn:'我能数到十！'},
       {type:'finish'}
     ]
   },
-  { id:4, emoji:'👶', en:'My Body', cn:'我的身体', color:'#6BCB77',
+  { id:4, emoji:'💪', en:'My body can...', cn:'我的身体会…', color:'#6BCB77',
     pages:[
       {type:'cover'},
-      {type:'emoji', value:'👀', en:'Eyes', cn:'眼睛', sentence:'I see with my eyes'},
-      {type:'emoji', value:'👃', en:'Nose', cn:'鼻子', sentence:'I smell with my nose'},
-      {type:'emoji', value:'👄', en:'Mouth', cn:'嘴巴', sentence:'I eat with my mouth'},
-      {type:'emoji', value:'👂', en:'Ears', cn:'耳朵', sentence:'I hear with my ears'},
-      {type:'emoji', value:'✋', en:'Hands', cn:'手', sentence:'I clap my hands! 👏'},
+      {type:'emoji', value:'👀', en:'I can see with my eyes.', cn:'我用眼睛看。'},
+      {type:'emoji', value:'👂', en:'I can hear with my ears.', cn:'我用耳朵听。'},
+      {type:'emoji', value:'👃', en:'I can smell with my nose.', cn:'我用鼻子闻。'},
+      {type:'emoji', value:'👏', en:'I can clap my hands!', cn:'我会拍手！',
+        dialog:[
+          {en:'Can you clap?', cn:'你会拍手吗？'},
+          {en:'Yes, I can!', cn:'会，我会！'}
+        ]},
+      {type:'emoji', value:'🦶', en:'I can run with my feet!', cn:'我用小脚跑！'},
       {type:'finish'}
     ]
   },
-  { id:5, emoji:'🍎', en:'Fruits', cn:'水果', color:'#FF8C42',
+  { id:5, emoji:'🍎', en:'Yummy fruits', cn:'好吃的水果', color:'#FF8C42',
     pages:[
       {type:'cover'},
-      {type:'emoji', value:'🍎', en:'Apple', cn:'苹果', sentence:'Red apple, yum!'},
-      {type:'emoji', value:'🍌', en:'Banana', cn:'香蕉', sentence:'Yellow banana!'},
-      {type:'emoji', value:'🍊', en:'Orange', cn:'橙子', sentence:'Juicy orange!'},
-      {type:'emoji', value:'🍇', en:'Grapes', cn:'葡萄', sentence:'Sweet grapes!'},
+      {type:'emoji', value:'🍎', en:'This apple is red and sweet.', cn:'这个苹果又红又甜。'},
+      {type:'emoji', value:'🍌', en:'The banana is yellow and soft.', cn:'香蕉黄黄的、软软的。'},
+      {type:'emoji', value:'🍊', en:'The orange is so juicy.', cn:'橙子好多汁呀。',
+        dialog:[
+          {en:'Do you like oranges?', cn:'你喜欢橙子吗？'},
+          {en:'Yes, I do!', cn:'喜欢！'}
+        ]},
+      {type:'emoji', value:'🍇', en:'I like purple grapes.', cn:'我喜欢紫色的葡萄。'},
+      {type:'emoji', value:'🍉', en:'The watermelon is big and juicy!', cn:'西瓜又大又多汁！'},
       {type:'finish'}
     ]
   },
-  { id:6, emoji:'🚗', en:'Vehicles', cn:'交通工具', color:'#9B7ED8',
+  { id:6, emoji:'🚗', en:'Go go vehicles', cn:'出发吧交通工具', color:'#9B7ED8',
     pages:[
       {type:'cover'},
-      {type:'emoji', value:'🚗', en:'Car', cn:'汽车', sentence:'Beep beep!'},
-      {type:'emoji', value:'🚌', en:'Bus', cn:'公交车', sentence:'Big yellow bus!'},
-      {type:'emoji', value:'🚂', en:'Train', cn:'火车', sentence:'Choo choo!'},
-      {type:'emoji', value:'✈️', en:'Airplane', cn:'飞机', sentence:'Up in the sky!'},
+      {type:'emoji', value:'🚗', en:'The car goes beep beep!', cn:'小汽车嘀嘀叫！'},
+      {type:'emoji', value:'🚌', en:'The big bus is yellow.', cn:'大巴士是黄色的。'},
+      {type:'emoji', value:'🚂', en:'The train goes choo choo!', cn:'火车呜呜开！'},
+      {type:'emoji', value:'✈️', en:'The airplane flies up high.', cn:'飞机飞得高高的。'},
+      {type:'emoji', value:'🚒', en:'Look at the fire truck!', cn:'看那辆消防车！',
+        dialog:[
+          {en:'What is that?', cn:'那是什么？'},
+          {en:'It is a fire truck!', cn:'那是消防车！'}
+        ]},
       {type:'finish'}
     ]
   },
-  { id:7, emoji:'🌙', en:'Good Night', cn:'晚安', color:'#2D3561',
+  { id:7, emoji:'🌙', en:'Good night story', cn:'晚安故事', color:'#2D3561',
     pages:[
       {type:'cover'},
-      {type:'emoji', value:'⭐', en:'Star', cn:'星星', sentence:'Twinkle twinkle little star'},
-      {type:'emoji', value:'🌙', en:'Moon', cn:'月亮', sentence:'The moon says good night'},
-      {type:'emoji', value:'🛏️', en:'Bed', cn:'床', sentence:'Time to sleep'},
-      {type:'emoji', value:'😴', en:'Sleep', cn:'睡觉', sentence:'Sweet dreams, baby'},
+      {type:'emoji', value:'⭐', en:'I see a little star.', cn:'我看到一颗小星星。'},
+      {type:'emoji', value:'🌙', en:'The moon says good night.', cn:'月亮说晚安。',
+        dialog:[
+          {en:'Who says good night?', cn:'谁来说晚安呀？'},
+          {en:'The moon says good night!', cn:'月亮说晚安！'}
+        ]},
+      {type:'emoji', value:'🛏️', en:'It is time for bed.', cn:'该睡觉啦。'},
+      {type:'emoji', value:'🧸', en:'My teddy bear sleeps with me.', cn:'泰迪熊陪我睡觉。'},
+      {type:'emoji', value:'😴', en:'Good night, sweet dreams!', cn:'晚安，做个好梦！'},
+      {type:'finish'}
+    ]
+  },
+  { id:8, emoji:'👨‍👩‍👦', en:'My family', cn:'我的家人', color:'#FF6B8A',
+    pages:[
+      {type:'cover'},
+      {type:'emoji', value:'👨', en:'Daddy gives me a big hug.', cn:'爸爸给我一个大大的拥抱。'},
+      {type:'emoji', value:'👩', en:'Mommy cooks yummy food.', cn:'妈妈做好吃的饭菜。'},
+      {type:'emoji', value:'👶', en:"I am Mommy's little baby.", cn:'我是妈妈的小宝贝。'},
+      {type:'emoji', value:'👴', en:'Grandpa tells me stories.', cn:'爷爷给我讲故事。'},
+      {type:'emoji', value:'👵', en:'Grandma loves me so much.', cn:'奶奶非常爱我。',
+        dialog:[
+          {en:'Who loves you?', cn:'谁爱你呀？'},
+          {en:'Grandma loves me!', cn:'奶奶爱我！'}
+        ]},
+      {type:'finish'}
+    ]
+  },
+  { id:9, emoji:'🧸', en:'Play time', cn:'玩具时间', color:'#5B9BD5',
+    pages:[
+      {type:'cover'},
+      {type:'emoji', value:'⚽', en:'I can kick the ball!', cn:'我会踢球！'},
+      {type:'emoji', value:'🧱', en:"Let's build a tall tower!", cn:'我们来搭一座高高的塔！'},
+      {type:'emoji', value:'🧸', en:'My teddy bear is soft.', cn:'我的泰迪熊软软的。'},
+      {type:'emoji', value:'🪀', en:'The yo-yo goes up and down.', cn:'溜溜球上上下下。'},
+      {type:'emoji', value:'🚗', en:'I like my little car.', cn:'我喜欢我的小汽车。',
+        dialog:[
+          {en:'What toy do you like?', cn:'你喜欢什么玩具？'},
+          {en:'I like my car!', cn:'我喜欢我的小汽车！'}
+        ]},
+      {type:'finish'}
+    ]
+  },
+  { id:10, emoji:'🍞', en:'Breakfast time', cn:'早餐时间', color:'#FFC940',
+    pages:[
+      {type:'cover'},
+      {type:'emoji', value:'🥛', en:'I drink milk in the morning.', cn:'早上我喝牛奶。'},
+      {type:'emoji', value:'🍞', en:'The bread is soft and yummy.', cn:'面包软软的、真好吃。'},
+      {type:'emoji', value:'🥚', en:'I eat an egg for breakfast.', cn:'早餐我吃一个鸡蛋。'},
+      {type:'emoji', value:'🍎', en:'I want an apple!', cn:'我想要一个苹果！',
+        dialog:[
+          {en:'What do you want?', cn:'你想吃什么？'},
+          {en:'An apple, please!', cn:'请给我一个苹果！'}
+        ]},
+      {type:'emoji', value:'🍽️', en:'Breakfast time is happy time!', cn:'早餐时间真开心！'},
+      {type:'finish'}
+    ]
+  },
+  { id:11, emoji:'⛅', en:"How's the weather?", cn:'天气怎么样', color:'#FF8C42',
+    pages:[
+      {type:'cover'},
+      {type:'emoji', value:'☀️', en:'The sun is shining bright!', cn:'太阳明晃晃地照着！'},
+      {type:'emoji', value:'🌧️', en:'Rain, rain, go away!', cn:'雨啊雨，快走开！'},
+      {type:'emoji', value:'❄️', en:'The snow is white and cold.', cn:'雪白白的、凉凉的。'},
+      {type:'emoji', value:'☁️', en:'The clouds are in the sky.', cn:'云朵在天上。'},
+      {type:'emoji', value:'🌈', en:'Look at the rainbow!', cn:'看，彩虹！',
+        dialog:[
+          {en:"How's the weather?", cn:'天气怎么样？'},
+          {en:'It is sunny today!', cn:'今天是大晴天！'}
+        ]},
+      {type:'finish'}
+    ]
+  },
+  { id:12, emoji:'👕', en:'Getting dressed', cn:'穿衣服', color:'#9B7ED8',
+    pages:[
+      {type:'cover'},
+      {type:'emoji', value:'👕', en:'I put on my shirt.', cn:'我穿上衬衫。'},
+      {type:'emoji', value:'👖', en:'My pants are blue.', cn:'我的裤子是蓝色的。'},
+      {type:'emoji', value:'🧦', en:'I put on my socks.', cn:'我穿上袜子。'},
+      {type:'emoji', value:'👟', en:'My shoes go on my feet.', cn:'鞋子穿在我的小脚上。'},
+      {type:'emoji', value:'🧢', en:'Here is my hat!', cn:'这是我的帽子！',
+        dialog:[
+          {en:'Where is my hat?', cn:'我的帽子在哪里？'},
+          {en:'Here it is!', cn:'在这里！'}
+        ]},
+      {type:'finish'}
+    ]
+  },
+  { id:13, emoji:'⭕', en:'Fun shapes', cn:'有趣的形状', color:'#6BCB77',
+    pages:[
+      {type:'cover'},
+      {type:'emoji', value:'⭕', en:'The wheel is a circle.', cn:'轮子是圆形的。'},
+      {type:'emoji', value:'🟦', en:'The window is a square.', cn:'窗户是方形的。'},
+      {type:'emoji', value:'🔺', en:'The pizza is a triangle.', cn:'披萨是三角形的。'},
+      {type:'emoji', value:'⭐', en:'The star has five points.', cn:'星星有五个角。'},
+      {type:'emoji', value:'🍪', en:'This cookie is a circle!', cn:'这块饼干是圆形的！',
+        dialog:[
+          {en:'What shape is this?', cn:'这是什么形状？'},
+          {en:'It is a circle!', cn:'是圆形！'}
+        ]},
+      {type:'finish'}
+    ]
+  },
+  { id:14, emoji:'💪', en:'I can do it!', cn:'我能做到', color:'#E04070',
+    pages:[
+      {type:'cover'},
+      {type:'emoji', value:'🏃', en:'I can run very fast!', cn:'我能跑得很快！'},
+      {type:'emoji', value:'🦘', en:'I can jump up high!', cn:'我能跳得高高的！'},
+      {type:'emoji', value:'🙌', en:'I can help my mommy!', cn:'我能帮妈妈干活！'},
+      {type:'emoji', value:'👏', en:'I can clap my hands!', cn:'我会拍手！'},
+      {type:'emoji', value:'🎉', en:'I can do it all!', cn:'我全都能做到！',
+        dialog:[
+          {en:'Can you do it?', cn:'你能做到吗？'},
+          {en:'Yes, I can!', cn:'我能！'}
+        ]},
       {type:'finish'}
     ]
   }
@@ -339,9 +508,19 @@ function countTotalDone() {
 function renderHome() {
   const container = document.getElementById('episodes');
   const total = countTotalDone();
-  document.getElementById('progressFill').style.width = (total/7*100)+'%';
-  document.getElementById('progressText').textContent = total+' / 7 集完成';
+  document.getElementById('progressFill').style.width = (total/episodes.length*100)+'%';
+  document.getElementById('progressText').textContent = total+' / '+episodes.length+' 集完成';
   const todayDone = countTodayDone();
+  const allDone = total >= episodes.length;
+
+  let reviewHTML = '';
+  if (allDone) {
+    reviewHTML = `<div style="text-align:center;margin:16px 0;padding:16px;background:linear-gradient(135deg,#FFD700,#FF8C42);border-radius:var(--radius);animation:pulse 2s infinite">
+      <div style="font-size:2rem">🏆</div>
+      <div style="font-weight:900;font-size:1.2rem;color:#fff">全部学完啦！太棒了！</div>
+      <button onclick="startReview()" style="margin-top:10px;padding:12px 28px;border-radius:30px;border:none;background:#fff;color:#E04070;font-size:1rem;font-weight:700;cursor:pointer">🔄 复习模式（随机抽一集）</button>
+    </div>`;
+  }
 
   container.innerHTML = episodes.map(ep => {
     const done = isEpEverDone(ep.id);
@@ -357,7 +536,7 @@ function renderHome() {
       </div>
       <div class="ep-check">⭐</div>
     </div>`;
-  }).join('');
+  }).join('') + reviewHTML;
 }
 
 // ────── CALENDAR ──────
@@ -400,11 +579,13 @@ function openEp(id) {
 
 function closeReader() {
   document.getElementById('reader').classList.remove('active');
+  stopSpeaking();
   currentEp = null;
   renderHome();
 }
 
 function renderPage() {
+  stopSpeaking();
   const body = document.getElementById('readerBody');
   const ep = currentEp;
   const pages = ep.pages;
@@ -431,19 +612,22 @@ function renderPage() {
       <div class="stars">⭐⭐⭐</div>
       <div style="font-size:1.1rem;color:#888;margin-top:8px">${ep.cn} · 完成啦！</div>
     </div>`;
-  } else if (page.type === 'color') {
-    html = `<div class="page active">
-      <div class="big-color" style="background:${page.value}"></div>
-      <div class="word-en">${page.en}</div>
-      <div class="word-cn">${page.cn}</div>
-      <div class="big-letter">${page.big}</div>
-    </div>`;
   } else if (page.type === 'emoji') {
+    let dialogHTML = '';
+    if (Array.isArray(page.dialog) && page.dialog.length) {
+      dialogHTML = '<div class="dialog">' + page.dialog.map(line =>
+        `<div class="dialog-line">
+          <div class="d-en">💬 ${line.en}</div>
+          <div class="d-cn">${line.cn}</div>
+        </div>`
+      ).join('') + '</div>';
+    }
     html = `<div class="page active">
       <div class="big-emoji">${page.value}</div>
-      <div class="word-en">${page.en}</div>
+      <div class="sentence">${page.en}</div>
       <div class="word-cn">${page.cn}</div>
-      <div class="sentence">${page.sentence||''}</div>
+      ${dialogHTML}
+      <button class="speak-btn" onclick="speakCurrentPage()" aria-label="朗读英文">📢</button>
     </div>`;
   }
 
@@ -466,11 +650,101 @@ function nextPage() {
   renderPage();
 }
 
+// ────── REVIEW MODE ──────
+function startReview() {
+  const done = episodes.filter(ep => isEpEverDone(ep.id));
+  if (done.length === 0) return;
+  const pick = done[Math.floor(Math.random() * done.length)];
+  openEp(pick.id);
+}
+
+// ────── NEXT UNREAD ──────
+function getNextUnread(currentId) {
+  return episodes.find(ep => ep.id > currentId && !isEpEverDone(ep.id)) || null;
+}
+
 function prevPage() {
   if (currentPageIdx > 0) {
     currentPageIdx--;
     renderPage();
   }
+}
+
+// ────── SPEECH (Web Speech API) ──────
+let speechVoices = [];
+let speechTimer = null;
+
+function loadSpeechVoices() {
+  if (!('speechSynthesis' in window)) return;
+  try { speechVoices = window.speechSynthesis.getVoices() || []; }
+  catch(e) { speechVoices = []; }
+}
+function pickEnglishVoice() {
+  if (!speechVoices.length) loadSpeechVoices();
+  const lower = v => (v.lang || '').toLowerCase().replace('_','-');
+  return speechVoices.find(v => lower(v).indexOf('en-us') === 0)
+      || speechVoices.find(v => lower(v).indexOf('en') === 0)
+      || null;
+}
+
+// 当前页要朗读的英文：主短句 + 小对话的所有英文台词
+function getPageSpeakText(page) {
+  let text = (page && page.en) ? page.en : '';
+  if (page && Array.isArray(page.dialog)) {
+    page.dialog.forEach(line => {
+      if (line && line.en) text += '. ' + line.en;
+    });
+  }
+  return text.trim();
+}
+
+function stopSpeakFeedback() {
+  if (speechTimer) { clearTimeout(speechTimer); speechTimer = null; }
+  const btn = document.querySelector('.speak-btn');
+  if (!btn) return;
+  btn.classList.remove('speaking');
+  btn.classList.add('flash');
+  setTimeout(() => btn.classList.remove('flash'), 700);
+}
+
+function stopSpeaking() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  stopSpeakFeedback();
+}
+
+function speakCurrentPage() {
+  if (!('speechSynthesis' in window)) return;
+  if (!currentEp) return;
+  const page = currentEp.pages[currentPageIdx];
+  if (!page || page.type === 'cover' || page.type === 'finish') return;
+  const text = getPageSpeakText(page);
+  if (!text) return;
+
+  // 已有朗读则先停下，避免叠音
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+    window.speechSynthesis.cancel();
+  }
+
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US';
+  u.rate = 0.85;   // 稍慢，适合小朋友
+  u.pitch = 1.05;
+  u.volume = 1;
+  const voice = pickEnglishVoice();
+  if (voice) u.voice = voice;
+
+  const btn = document.querySelector('.speak-btn');
+  if (btn) {
+    btn.classList.remove('flash');
+    btn.classList.add('speaking');
+  }
+  u.onend = stopSpeakFeedback;
+  u.onerror = stopSpeakFeedback;
+  window.speechSynthesis.speak(u);
+
+  // 兜底：个别浏览器 onend 不可靠，按文本长度估算朗读时长
+  if (speechTimer) clearTimeout(speechTimer);
+  speechTimer = setTimeout(stopSpeakFeedback, Math.max(3500, text.length * 180));
 }
 
 // ────── CONFETTI ──────
@@ -509,6 +783,10 @@ document.getElementById('readerBody').addEventListener('touchend', e => {
 
 // ────── INIT ──────
 loadStorage();
+if ('speechSynthesis' in window) {
+  loadSpeechVoices();
+  window.speechSynthesis.onvoiceschanged = loadSpeechVoices;
+}
 renderHome();
 </script>
 </body>
